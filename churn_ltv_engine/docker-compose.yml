@@ -1,0 +1,79 @@
+version: "3.9"
+
+# ── No local PostgreSQL needed — using Supabase ────────────────
+# DB host: db.xozbrmbkgxvcnwsyupnz.supabase.co:5432
+# Connection string set in .env → DATABASE_URL
+
+services:
+
+  # ── FastAPI Prediction Engine ────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: churn_ltv_api
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models
+      - ./data:/app/data
+    networks:
+      - churn_net
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --workers 2
+
+  # ── Metabase — BI Dashboard ──────────────────────────────────
+  # After start: open http://localhost:3000
+  # Add database: PostgreSQL
+  #   Host: db.xozbrmbkgxvcnwsyupnz.supabase.co
+  #   Port: 5432  DB: postgres  User: postgres
+  #   Password: (your Supabase DB password)
+  #   Enable SSL
+  metabase:
+    image: metabase/metabase:latest
+    container_name: churn_ltv_metabase
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      JAVA_TIMEZONE: UTC
+      MB_DB_TYPE: h2          # Metabase internal DB (file-based, no PG needed)
+    volumes:
+      - metabase_data:/metabase-data
+    networks:
+      - churn_net
+
+  # ── Apache Superset — Advanced Analytics ────────────────────
+  # After start: open http://localhost:8088
+  # Add database connection:
+  #   postgresql://postgres:<password>@db.xozbrmbkgxvcnwsyupnz.supabase.co:5432/postgres?sslmode=require
+  #
+  # One-time init (run once after first `docker compose up`):
+  #   docker exec -it churn_ltv_superset superset db upgrade
+  #   docker exec -it churn_ltv_superset superset fab create-admin \
+  #       --username admin --firstname Admin --lastname User \
+  #       --email admin@churn.local --password admin123
+  #   docker exec -it churn_ltv_superset superset init
+  superset:
+    build:
+      context: .
+      dockerfile: Dockerfile.superset
+    container_name: churn_ltv_superset
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    environment:
+      SUPERSET_SECRET_KEY: ${SECRET_KEY:-supersecret-change-me}
+    volumes:
+      - superset_data:/app/superset_home
+    networks:
+      - churn_net
+
+networks:
+  churn_net:
+    driver: bridge
+
+volumes:
+  metabase_data:
+  superset_data:

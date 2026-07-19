@@ -1,0 +1,8 @@
+FROM apache/superset:latest
+
+USER root
+
+# Install the PostgreSQL database driver
+RUN pip install --no-cache-dir psycopg2-binary
+
+USER superset
