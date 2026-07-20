@@ -1,1 +1,7 @@
 /churn_ltv_engine.zip
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+.venv
+venv/

@@ -39,6 +39,7 @@ services:
     environment:
       JAVA_TIMEZONE: UTC
       MB_DB_TYPE: h2          # Metabase internal DB (file-based, no PG needed)
+      MB_DB_FILE: /metabase-data/metabase.db
     volumes:
       - metabase_data:/metabase-data
     networks:
